@@ -21,7 +21,7 @@ const HASH = {
   "images/15.webp": "f1168c98646b0be3b392a34f66b1309f4589f29d2399654804cb2670e825aa8c",
   "images/16.webp": "14eee9318c554b1a11ce8b6db7469be87f856e4923f5facf6aeded50df6b09cb",
   "images/17.webp": "ee1367e96c9f2ea4b7a1f7435708ae56ca905174d58e37ed15f1aa39ed2ca060",
-  "index.html": "5a5c89e465a24e1f5d572ba3859f07862770b6ff3ab73f0bb99e67a1f37e0180",
+  "index.html": "39d53cc4519f2cf4917a1dc7aa530b8c140f209a5d82617b09bcc4eeaf0c109f",
   "island.woff2": "8cec528a6d9790887c33e06af71234e9a31e405050be6ef01927826aea7a6d40",
   "images/01.avif": "65c6aa4bf9dade7818b0cf6fdedb61d1299968606c6b3f09d47ab37cc4cbc1ba",
   "images/02.avif": "d463a55510e2ea8ffe861b237a9ca802431015aa4a63dfebbc2a10784e7749e6",
@@ -129,10 +129,9 @@ self.addEventListener('fetch',e=>{
     e.respondWith((async()=>{
       const saved=await cached('index.html');
       if(!saved)return fetch(req);
-      const v=u.searchParams.get('v');
-      if(!u.searchParams.has('again')&&(v==='11'||(!v||Number(v)<=11)&&req.cache!=='reload'))return saved;
-      // Explicit reloads and new version links can update immediately; recover
-      // from a broken connection without replacing a good page by a prefix.
+      // Always revalidate the entry, including for older bookmarks. Reuse
+      // the verified copy offline or when the network is slow or incomplete.
+      if (self.navigator.onLine === false) return saved;
       try{
         const fresh=await get(cleanHome(u),2800,'no-cache');
         if(fresh.status===200 && fresh.headers.get('content-type')?.includes('text/html')){

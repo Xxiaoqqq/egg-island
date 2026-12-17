@@ -21,7 +21,7 @@ const HASH = {
   "images/15.webp": "f1168c98646b0be3b392a34f66b1309f4589f29d2399654804cb2670e825aa8c",
   "images/16.webp": "14eee9318c554b1a11ce8b6db7469be87f856e4923f5facf6aeded50df6b09cb",
   "images/17.webp": "ee1367e96c9f2ea4b7a1f7435708ae56ca905174d58e37ed15f1aa39ed2ca060",
-  "index.html": "39d53cc4519f2cf4917a1dc7aa530b8c140f209a5d82617b09bcc4eeaf0c109f",
+  "index.html": "a2f2084c9d394a7ea77000a953e3a073acb73e825aa7308dc5ef29e88a7f299c",
   "island.woff2": "8cec528a6d9790887c33e06af71234e9a31e405050be6ef01927826aea7a6d40",
   "images/01.avif": "65c6aa4bf9dade7818b0cf6fdedb61d1299968606c6b3f09d47ab37cc4cbc1ba",
   "images/02.avif": "d463a55510e2ea8ffe861b237a9ca802431015aa4a63dfebbc2a10784e7749e6",
@@ -42,7 +42,7 @@ const HASH = {
   "images/17.avif": "fae7a26cf8311e4082926cd9ce68f6fa34855fda4111e5987a02cd9005a1b8f3"
 };
 const PREFIX = 'yiyi-egg:' + ROOT.pathname + ':';
-const NAME = PREFIX + '11-' + HASH['index.html'].slice(0,14);
+const NAME = PREFIX + '12-' + HASH['index.html'].slice(0,14);
 const urlOf = path => new URL(path,ROOT).href;
 const HOME = urlOf('index.html');
 const pending = new Map();
@@ -129,11 +129,13 @@ self.addEventListener('fetch',e=>{
     e.respondWith((async()=>{
       const saved=await cached('index.html');
       if(!saved)return fetch(req);
-      // Always revalidate the entry, including for older bookmarks. Reuse
-      // the verified copy offline or when the network is slow or incomplete.
+      // Revalidate on every visit. Avoid blocking an ordinary return on a
+      // slow network. Explicit refresh and recovery links allow a longer wait.
+      // The browser also checks sw.js, which installs the next verified page.
       if (self.navigator.onLine === false) return saved;
       try{
-        const fresh=await get(cleanHome(u),2800,'no-cache');
+        const refresh=req.cache==='reload'||u.searchParams.has('again')||Number(u.searchParams.get('v'))>12;
+        const fresh=await get(cleanHome(u),refresh?2800:370,'no-cache');
         if(fresh.status===200 && fresh.headers.get('content-type')?.includes('text/html')){
           const data=await fresh.clone().text();
           if(data.includes('name="island-build"')&&data.trimEnd().endsWith('</html>'))return fresh;
